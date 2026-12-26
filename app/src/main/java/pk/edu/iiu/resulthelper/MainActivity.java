@@ -3,6 +3,8 @@ package pk.edu.iiu.resulthelper;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
@@ -272,6 +274,21 @@ public class MainActivity extends Activity {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")));
                 } catch (Exception e) {
                     toast("Cannot open this link");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void copyAndOpen(String text) {
+            runOnUiThread(() -> {
+                ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                        .setPrimaryClip(ClipData.newPlainText("addq", text));
+                toast("Script copied");
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://faculty.iiu.edu.pk/portal/Faculty/services/class-planning")));
+                } catch (Exception e) {
+                    toast("Cannot open the portal");
                 }
             });
         }

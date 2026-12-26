@@ -26,7 +26,12 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 <p>Choose your Excel file (a sheet named Plan: Assessment, Question, Marks, CLO; optional Question text, Topic, Type).</p>
 <input type="file" id="plan" accept=".xlsx">
 <div id="planInfo"></div>
-<button id="runPlan" disabled>Run planning on the CMS</button>
+<button id="runPlan" disabled>Copy question script and open portal</button>
+<ol><li>In Chrome, bookmark any page. Edit it: name <b>addq</b>, URL = paste.</li>
+<li>Finalise the assessment on the portal, then tap <b>Add questions</b>.</li>
+<li>Type <b>addq</b> in the address bar and tap the bookmark.</li>
+<li>Check the questions, then press <b>Confirm questions</b> yourself.</li></ol>
+<p>Edit the bookmark again whenever the Excel plan changes.</p>
 <h3>1. Portal template</h3>
 <p>In the CMS tab: Result Submission wizard &gt; Excel Import &gt; Click Here. Then choose that file.</p>
 <input type="file" id="tpl" accept=".xls,application/vnd.ms-excel">
@@ -49,6 +54,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 <script src="core.js"></script>
 <script src="plan.js"></script>
 <script src="gemini.js"></script>
+<script src="addq.js"></script>
 <script>
 let tpl = null, name = 'result', result = null;
 const $ = id => document.getElementById(id);
@@ -103,7 +109,6 @@ async function marksText(f) {
 }
 let planData = null;
 $('plan').onchange = async e => {
-  planData = null; $('runPlan').disabled = true;
   const f = e.target.files[0];
   if (!f) return;
   try {
@@ -113,7 +118,12 @@ $('plan').onchange = async e => {
     if (!r.errors.length) { planData = r.data; $('runPlan').disabled = false; }
   } catch (x) { $('planInfo').innerHTML = list([x.message], 'err'); }
 };
-$('runPlan').onclick = () => window.App && window.App.runPlan(JSON.stringify(planData));
+$('runPlan').onclick = () => {
+  const P = {};
+  for (const a of planData) P[a.name] = [...a.questions].sort((x, y) => x.question.localeCompare(y.question))
+    .map(q => [q.marks, Number(q.clo.replace(/\D/g, ''))]);
+  if (window.App) window.App.copyAndOpen('javascript:' + encodeURIComponent('(' + addq + ')(' + JSON.stringify(P) + ')'));
+};
 $('getXls').onclick = () => save(name + '_filled.xls', Core.fill(tpl, result.marks), 'application/vnd.ms-excel');
 </script>
 <script src="gemini_ui.js"></script>
