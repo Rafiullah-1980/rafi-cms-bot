@@ -23,7 +23,8 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 public class BrowserActivity extends Activity {
-    private static final String HOME = "https://www.google.com";
+    private static final String HOME = "https://cms.iiu.edu.pk";
+    private static final String SEARCH = "https://www.google.com/search?q=";
     private WebView web;
     private ValueCallback<Uri[]> pending;
 
@@ -122,7 +123,7 @@ public class BrowserActivity extends Activity {
             String text = bar.getText().toString().trim();
             if (text.startsWith("https://") || text.startsWith("http://")) text = text.replaceFirst("^http://", "https://");
             else if (Patterns.WEB_URL.matcher(text).matches()) text = "https://" + text;
-            else text = HOME + "/search?q=" + Uri.encode(text);
+            else text = SEARCH + Uri.encode(text);
             web.loadUrl(text);
             web.requestFocus();
             return true;

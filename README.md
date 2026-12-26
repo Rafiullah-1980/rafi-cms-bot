@@ -5,7 +5,7 @@ Developed by Dr Rafiullah. Contact: drrafiullahtajazai@gmail.com
 Android app for the IIUI faculty portal. It adds assessment questions from your Excel plan and fills the result template.
 
 - You log in on the university's own page. The app has no password field.
-- **Bot / Browser** buttons switch between the two screens. **Add Qs**: open Class Planning of the course and tap it. It goes through each assessment and adds the missing questions. Existing questions are not changed.
+- **Bot / Browser** buttons switch between the two screens. **Add Qs**: open the course in Class Planning (Assessments tab), then tap it. It first asks before finalising any assessment (this cannot be undone), then goes through each one and adds the missing questions. Existing questions are not changed.
 - It never presses Confirm questions, uploads or submits.
 - No student data belongs in this repository.
 

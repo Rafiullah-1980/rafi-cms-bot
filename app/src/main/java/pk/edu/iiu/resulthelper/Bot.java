@@ -18,7 +18,7 @@ final class Bot {
     static void addQuestions(Activity activity, WebView web) {
         String url = web.getUrl();
         if (!Portal.is(url)) {
-            say(activity, "Open the Assessments list of your course on the portal first");
+            say(activity, "Open your course in Class Planning on the portal first");
             return;
         }
         try {
