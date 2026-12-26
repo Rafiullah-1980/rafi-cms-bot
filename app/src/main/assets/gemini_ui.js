@@ -1,7 +1,7 @@
 let book = null, questions = [], converted = '';
 const stored = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 $('key').value = stored('key', '');
-$('model').value = stored('model', 'gemini-3.8-flash');
+$('model').value = stored('model6', 'gemini-3.5-flash-lite');
 
 $('rough').onchange = async e => {
   $('send').disabled = true; $('preview').value = ''; $('review').innerHTML = ''; converted = ''; questions = [];
@@ -17,7 +17,7 @@ $('rough').onchange = async e => {
 $('send').onclick = () => {
   const key = $('key').value.trim(), model = $('model').value.trim();
   if (!key) { $('review').innerHTML = list(['Paste your API key first.'], 'err'); return; }
-  try { localStorage.setItem('key', key); localStorage.setItem('model', model); } catch (e) {}
+  try { localStorage.setItem('key', key); localStorage.setItem('model6', model); } catch (e) {}
   $('send').disabled = true;
   $('review').innerHTML = '<p>Waiting for Gemini...</p>';
   window.App.askGemini(key, model, Gemini.ask($('preview').value));
@@ -39,7 +39,7 @@ function draw() {
   $('review').innerHTML = '<p>Check every box. Swipe sideways for more.</p><div style="overflow-x:auto"><table><tr>'
     + FIELDS.map(f => '<th>' + f + '</th>').join('') + '</tr>' + questions.map((q, i) => '<tr>' + FIELDS.map(f =>
     '<td><input size="' + (f === 'assessment' || f === 'text' ? 16 : 6) + '" data-i="' + i + '" data-f="' + f + '" value="'
-    + esc(q[f] || '') + '"></td>').join('') + '<td><button data-del="' + i + '">Delete</button></td></tr>').join('') + '</table></div><div id="problems"></div>';
+    + esc(q[f] || '') + '"></td>').join('') + '<td><button data-del="' + i + '">Delete</button></td></tr>').join('') + '</table></div><div id="marksView"></div><div id="problems"></div>';
   validate();
 }
 $('review').onclick = e => {
@@ -56,8 +56,20 @@ function validate() {
     + esc(r.data.map(a => a.name + ' ' + a.weightage).join(', ')) + '. Ready for planning.</p>');
   planData = r.errors.length ? null : r.data;
   $('runPlan').disabled = !planData;
-  converted = r.errors.length ? '' : Gemini.marksCsv(book, questions);
+  // Student marks do not depend on max marks or CLO: the portal template checks them later.
+  converted = Gemini.marksCsv(book, questions);
   $('useMarks').disabled = !converted;
+  showMarks();
+}
+function showMarks() {
+  if (!converted) { $('marksView').innerHTML = list(['No student marks found. Check the column letters.'], 'err'); return; }
+  const rows = Core.parseCsv(converted);
+  const blank = rows.slice(1).filter(r => r.slice(2).some(v => v.trim() === '')).map(r => r[0]);
+  const unsplit = Gemini.unsplit(book, questions);
+  $('marksView').innerHTML = '<h3>Marks of each question (' + (rows.length - 1) + ' students)</h3>'
+    + (blank.length ? list(['Blank question marks for: ' + blank.join(', ')], 'warn') : '') + list(unsplit, 'warn')
+    + '<div style="overflow:auto;max-height:60vh"><table>' + rows.map((r, i) => '<tr>' + r.map(v =>
+      i ? '<td>' + esc(v) + '</td>' : '<th>' + esc(v) + '</th>').join('') + '</tr>').join('') + '</table></div>';
 }
 $('useMarks').onclick = () => {
   if (!tpl) { $('report').innerHTML = list(['Choose the portal template first.'], 'err'); }

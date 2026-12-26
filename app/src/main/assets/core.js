@@ -153,7 +153,7 @@
     const errors = [], warnings = [];
     const rows = parseCsv(csvText);
     if (!rows.length) return { errors: ['The marks file is empty.'], warnings, marks: [] };
-    const key = s => String(s).replace(/\(max.*?\)/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const key = s => String(s).replace(/\(max.*?\)/i, '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\bq0+(?=\d)/g, 'q');
     const head = rows[0].map(key);
     const at = t.cols.map(q => {
       const hits = head.map((h, i) => h === key(q.assessment + ' ' + q.question) ? i : -1).filter(i => i >= 0);

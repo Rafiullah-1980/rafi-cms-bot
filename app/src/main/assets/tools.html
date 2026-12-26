@@ -12,12 +12,8 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 #steps li{margin-bottom:4px}
 </style></head><body>
 <h3>Rough Excel (any layout)</h3>
-<details><summary><b>How to get the free API key</b></summary><ol>
-<li>In Chrome, open <b>aistudio.google.com</b> and sign in with Google.</li>
-<li>Tap <b>Get API key</b>, then <b>Create API key</b>.</li>
-<li>Tap the copy icon beside the key.</li>
-<li>Return here, long-press the key box and tap <b>Paste</b>.</li></ol>
-<p>Keep the key private. On the free tier Google may use what you send to improve its products.</p></details>
+<button onclick="window.App && window.App.openKeyPage()">Get Gemini API key</button>
+<p>Link: https://aistudio.google.com/apikey<br>Keep the key private. On the free tier Google may use what you send to improve its products.</p>
 <input type="password" id="key" placeholder="Paste Gemini API key" style="width:100%;padding:8px">
 <p>Model: <input id="model"></p>
 <input type="file" id="rough" accept=".xlsx">

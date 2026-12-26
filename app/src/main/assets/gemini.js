@@ -54,6 +54,22 @@
     return Plan.csv(out);
   }
 
+  // Totals entered without a question split would otherwise be left out silently.
+  function unsplit(book, qs) {
+    const out = [];
+    for (const sheet of new Set(qs.map(q => String(q.sheet).toLowerCase()))) {
+      const rows = book[sheet], s = rows && students(rows);
+      if (!s) continue;
+      const cols = new Map();
+      rows.slice(0, s.start).forEach(r => (r || []).forEach((v, c) => { if (/no split|not split|unsplit/i.test(v || '')) cols.set(c, v); }));
+      for (const [c, title] of cols) {
+        const who = rows.slice(s.start).filter(r => r && /\d{3,}/.test(r[s.reg] || '') && r[c]).map(r => r[s.reg] + ' (' + r[c] + ')');
+        if (who.length) out.push(title + ', not copied, divide by hand: ' + who.join(', '));
+      }
+    }
+    return out;
+  }
+
   // Removes entries that are totals and not questions.
   function questionsOnly(book, qs) {
     const sum = /total|overall|sessional|^\s*(mid|quiz|asg|assignment|final|terminal)(\s*term|\s*exam)?\s*\(\d+\)\s*$/i;
@@ -64,6 +80,6 @@
     });
   }
 
-  const api = { questionsOnly, students, headings, ask, marksCsv };
+  const api = { unsplit, questionsOnly, students, headings, ask, marksCsv };
   if (typeof module !== 'undefined') module.exports = api; else root.Gemini = api;
 })(this);

@@ -266,6 +266,17 @@ public class MainActivity extends Activity {
 
     private class Saver {
         @JavascriptInterface
+        public void openKeyPage() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")));
+                } catch (Exception e) {
+                    toast("Cannot open this link");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void askGemini(String key, String model, String prompt) {
             new Thread(() -> callGemini(key.trim(), model, prompt)).start();
         }
