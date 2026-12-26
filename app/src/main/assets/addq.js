@@ -12,7 +12,11 @@ const errors=()=>[T($('.req-alert')),...[...document.querySelectorAll('.form-err
 const stop=m=>{throw new Error(m)};
 const until=async(f,m)=>{for(let i=0;i<100;i++){const v=f();if(v)return v;await wait(200)}stop(m+' '+errors())};
 const h=$('#portal-main h2'),name=h&&h.firstChild?h.firstChild.textContent.trim():'';
-const key=Object.keys(P).find(k=>k.trim().toLowerCase()===name.toLowerCase());
+// portal and Excel names may differ slightly: "Mid Term" / "Mid", "Terminal Exam" / "Final"
+const kind=s=>/mid/i.test(s)?'mid':/quiz/i.test(s)?'quiz':/assign|asg/i.test(s)?'assignment':/final|terminal/i.test(s)?'final':'';
+let key=Object.keys(P).find(k=>k.trim().toLowerCase()===name.toLowerCase());
+if(!key&&kind(name)){const same=Object.keys(P).filter(k=>kind(k)===kind(name));
+if(same.length===1&&(name.match(/\d+/)||[''])[0]===(same[0].match(/\d+/)||[''])[0])key=same[0]}
 if(!key)stop('Open "Add questions" of one of these: '+Object.keys(P).join(', ')+'. This page: '+(name||'not a question page'));
 const plan=P[key];
 const saved=i=>[...document.querySelectorAll('.asp-q')].find(q=>T(q.querySelector('.asp-seq'))==='Q'+nn(i+1));
@@ -30,11 +34,12 @@ ok=all.filter(o=>new RegExp('\\(CLO0*'+p.clo+'\\)\\s*$').test(o.text.trim())),t=
 if(!ok.length)stop('No week is mapped to CLO'+p.clo+' (Q'+nn(i+1)+').');
 if(!t)return ok[0].text.trim();
 const hit=ok.find(o=>w?new RegExp('^Week\\s*0*'+w[1]+'\\b','i').test(o.text.trim()):o.text.toLowerCase().includes(t.toLowerCase()));
-if(!hit)stop('Q'+nn(i+1)+': topic "'+t+'" is not a CLO'+p.clo+' topic on the portal.');
+if(!hit&&w)stop('Q'+nn(i+1)+': week '+w[1]+' is not a CLO'+p.clo+' topic on the portal.');
+if(!hit)return ok[0].text.trim();
 return hit.text.trim()};
 const content={};todo.forEach(i=>content[i]=contentFor(i));
 const lines=todo.map(i=>{const p=plan[i];return 'Q'+nn(i+1)+': '+p.marks+' marks, CLO'+p.clo+', '+(content[i].match(/^Week\s*\d+/i)||[content[i].slice(0,20)])[0]+', '+p.qtype+', '+p.level+', '+p.ltype+', Bloom '+p.bloom});
-if(!confirm('Add to '+key+' ('+T(h.parentElement.querySelector('p'))+'):\n\n'+lines.join('\n')+'\n\nAll will be added without further questions.'))return;
+if(!confirm('Add "'+key+'" from your plan to '+name+' ('+T(h.parentElement.querySelector('p'))+'):\n\n'+lines.join('\n')+'\n\nAll will be added without further questions.'))return;
 const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
 const pick=async(id,match,what)=>{let o;for(let n=0;n<50&&!o;n++){const e=$(id);o=e&&[...e.options].find(x=>x.value&&match(x));if(!o)await wait(200)}
 if(!o)stop(what+' not found. The portal offers: '+([...($(id)||{options:[]}).options].filter(x=>x.value).map(x=>x.text.trim()).join(' / ')||'nothing'));set($(id),o.value)};

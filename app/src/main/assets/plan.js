@@ -63,8 +63,8 @@
       a.weightage = Math.round((a.weightage + marks) * 100) / 100;
     }
     const total = list.reduce((s, a) => s + a.weightage, 0);
-    if (Math.abs(total - 100) > 0.001) errors.push('Total marks are ' + total + ', not 100.');
-    return { data: list, errors };
+    const warnings = Math.abs(total - 100) > 0.001 ? ['Total marks are ' + total + ', not 100. Check that nothing is missing.'] : [];
+    return { data: list, errors, warnings };
   }
 
   function fromSheets(book) {

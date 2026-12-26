@@ -52,12 +52,12 @@ $('review').oninput = e => {
 };
 function validate() {
   const r = Plan.build(questions);
-  $('problems').innerHTML = list(r.errors, 'err') + (r.errors.length ? '' : '<p class="ok">'
+  $('problems').innerHTML = list(r.errors, 'err') + list(r.warnings, 'warn') + (r.errors.length ? '' : '<p class="ok">'
     + esc(r.data.map(a => a.name + ' ' + a.weightage).join(', ')) + '. Ready for planning.</p>');
   planData = r.errors.length ? null : r.data;
-  planChanged();
   // Student marks do not depend on max marks or CLO: the portal template checks them later.
-  converted = Gemini.marksCsv(book, questions);
+  if (book) converted = Gemini.marksCsv(book, questions);
+  planChanged();
   $('useMarks').disabled = !converted;
   showMarks();
 }
@@ -65,7 +65,7 @@ function showMarks() {
   if (!converted) { $('marksView').innerHTML = list(['No student marks found. Check the column letters.'], 'err'); return; }
   const rows = Core.parseCsv(converted);
   const blank = rows.slice(1).filter(r => r.slice(2).some(v => v.trim() === '')).map(r => r[0]);
-  const unsplit = Gemini.unsplit(book, questions);
+  const unsplit = book ? Gemini.unsplit(book, questions) : [];
   $('marksView').innerHTML = '<h3>Marks of each question (' + (rows.length - 1) + ' students)</h3>'
     + (blank.length ? list(['Blank question marks for: ' + blank.join(', ')], 'warn') : '') + list(unsplit, 'warn')
     + '<div style="overflow:auto;max-height:60vh"><table>' + rows.map((r, i) => '<tr>' + r.map(v =>

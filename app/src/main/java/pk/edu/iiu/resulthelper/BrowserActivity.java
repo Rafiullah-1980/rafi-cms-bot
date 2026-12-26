@@ -48,7 +48,8 @@ public class BrowserActivity extends Activity {
         addButton(buttons, "Next", () -> { if (web.canGoForward()) web.goForward(); });
         addButton(buttons, "Reload", () -> web.reload());
         addButton(buttons, "Home", () -> web.loadUrl(HOME));
-        addButton(buttons, "Bot", () -> toBot());
+        addButton(buttons, "Excel", () -> toBot());
+        addButton(buttons, "Add Qs", () -> Bot.addQuestions(this, web));
 
         root.addView(bar);
         root.addView(progress);

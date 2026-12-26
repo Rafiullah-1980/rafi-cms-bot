@@ -57,7 +57,10 @@ public class MainActivity extends Activity {
             show(portal);
         });
         addButton(tabs, "My Excel", () -> show(tools));
-        addButton(tabs, "Add questions", this::addQuestions);
+        addButton(tabs, "Add questions", () -> {
+            show(portal);
+            Bot.addQuestions(this, portal);
+        });
         addButton(tabs, "Browser", () -> startActivity(new Intent(this, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
         root.addView(tabs);
         for (WebView web : new WebView[]{portal, tools}) {
@@ -136,35 +139,6 @@ public class MainActivity extends Activity {
         tools.setVisibility(target == tools ? View.VISIBLE : View.GONE);
     }
 
-    private boolean onFaculty() {
-        String url = portal.getUrl();
-        return url != null && url.startsWith("https://" + FACULTY + "/");
-    }
-
-    private void addQuestions() {
-        tools.evaluateJavascript("currentPlan()", result -> {
-            try {
-                JSONObject r = new JSONObject(result);
-                if (r.has("error")) {
-                    toast(r.getString("error"));
-                    show(tools);
-                    return;
-                }
-                show(portal);
-                if (!onFaculty()) {
-                    toast("Log in and open the Add questions page first");
-                    return;
-                }
-                try (Scanner scanner = new Scanner(getAssets().open("addq.js"), "UTF-8")) {
-                    String code = scanner.useDelimiter("\\A").next();
-                    portal.evaluateJavascript(code + "\naddq(" + r.getJSONObject("plan") + ");", null);
-                }
-            } catch (Exception e) {
-                toast("Could not start: " + e.getMessage());
-            }
-        });
-    }
-
     private WebChromeClient chooser() {
         return new WebChromeClient() {
             @Override
@@ -236,6 +210,11 @@ public class MainActivity extends Activity {
     }
 
     private class Saver {
+        @JavascriptInterface
+        public void storePlan(String json) {
+            Bot.store(MainActivity.this, json);
+        }
+
         @JavascriptInterface
         public void openKeyPage() {
             runOnUiThread(() -> {

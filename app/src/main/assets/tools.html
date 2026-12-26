@@ -11,16 +11,9 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 .err{color:#b00020}.warn{color:#9a5b00}.ok{color:#146c2e}
 #steps li{margin-bottom:4px}
 </style></head><body>
+<div id="saved"></div>
 <h3>A. Questions</h3>
-<p>Choose your Excel file (sheet named Plan: Assessment, Question, Marks, CLO; optional Topic (week number), Question text, Question type, Difficulty, Learning type, Bloom).</p>
-<input type="file" id="plan" accept=".xlsx">
-<p>Used where the sheet gives no value:</p>
-<p>Question type <input id="dType" value="Short Answer"><br>Difficulty <input id="dLevel" value="Easy"><br>Learning type <input id="dLtype" value="Cognitive"><br>
-Bloom level <select id="dBloom"><option value="">choose</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></p>
-<div id="planInfo"></div>
-<div id="planReady"></div>
-<p>Then open the <b>Portal</b> tab, finalise the assessment, open its <b>Add questions</b> page and tap <b>Add questions</b> at the top of the app.</p>
-<details><summary>My Excel has no Plan sheet (read it with Gemini)</summary>
+<h4>Read my Excel with Gemini (any layout)</h4>
 <button onclick="window.App && window.App.openKeyPage()">Get Gemini API key</button>
 <p>Link: https://aistudio.google.com/apikey<br>Keep the key private. On the free tier Google may use what you send to improve its products.</p>
 <input type="password" id="key" placeholder="Paste Gemini API key" style="width:100%;padding:8px">
@@ -31,7 +24,17 @@ Bloom level <select id="dBloom"><option value="">choose</option><option>1</optio
 <button id="send" disabled>Send to Gemini</button>
 <div id="review"></div>
 <button id="useMarks" disabled>Use these marks with the template</button>
-</details>
+<button id="saveBook" disabled>Save this as Excel (Plan + Marks)</button>
+<h4>Or choose a ready Plan sheet</h4>
+<p>Choose your Excel file (sheet named Plan: Assessment, Question, Marks, CLO; optional Topic (week number), Question text, Question type, Difficulty, Learning type, Bloom).</p>
+<input type="file" id="plan" accept=".xlsx">
+<p>Used where the sheet gives no value:</p>
+<p>Question type <input id="dType" value="Short Answer"><br>Difficulty <input id="dLevel" value="Easy"><br>Learning type <input id="dLtype" value="Cognitive"><br>
+Bloom level <select id="dBloom"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></p>
+<div id="planInfo"></div>
+<div id="planReady"></div>
+<p>Then finalise the assessment on the portal, open its <b>Add questions</b> page (in Portal or Browser) and tap <b>Add questions</b> there.</p>
+<button id="forget">Delete saved plan and marks from this phone</button>
 <h3>B. Result</h3>
 <h3>1. Portal template</h3>
 <p>Download the result template from the portal (Portal tab), then choose that file.</p>
@@ -111,10 +114,11 @@ let planData = null;
 $('plan').onchange = async e => {
   const f = e.target.files[0];
   planData = null; $('planInfo').innerHTML = ''; planChanged();
+  if (f) { converted = ''; questions = []; $('review').innerHTML = ''; }
   if (!f) return;
   try {
     const r = Plan.fromSheets(await Plan.sheets(new Uint8Array(await f.arrayBuffer())));
-    $('planInfo').innerHTML = list(r.errors, 'err') + r.data.map(a => '<p><b>' + esc(a.name) + '</b> (' + a.weightage + '): '
+    $('planInfo').innerHTML = list(r.errors, 'err') + list(r.warnings, 'warn') + r.data.map(a => '<p><b>' + esc(a.name) + '</b> (' + a.weightage + '): '
       + esc(a.questions.map(q => q.question + ' ' + q.marks + ' ' + q.clo).join('; ')) + '</p>').join('');
     if (!r.errors.length) planData = r.data;
     planChanged();
@@ -127,7 +131,7 @@ for (const id of Object.values(DEFAULTS)) {
 }
 // Called by the app's "Add questions" button.
 function currentPlan() {
-  if (!planData) return { error: 'Choose your planning Excel in "My Excel" first.' };
+  if (!planData) return { error: questions.length ? 'Fix the red messages under the Gemini table in "My Excel".' : 'No plan saved yet. Prepare it in "My Excel" first.' };
   const P = {};
   for (const a of planData) {
     P[a.name] = [];
@@ -144,11 +148,13 @@ function currentPlan() {
   return { plan: P };
 }
 function planChanged() {
-  if (!planData) { $('planReady').innerHTML = ''; return; }
   const r = currentPlan();
+  keep(r);
+  if (!planData) { $('planReady').innerHTML = ''; return; }
   $('planReady').innerHTML = r.error ? list([r.error], 'warn') : list(['Plan ready.'], 'ok');
 }
 $('getXls').onclick = () => save(name + '_filled.xls', Core.fill(tpl, result.marks), 'application/vnd.ms-excel');
 </script>
 <script src="gemini_ui.js"></script>
+<script src="store.js"></script>
 </body></html>
