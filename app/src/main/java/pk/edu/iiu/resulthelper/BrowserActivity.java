@@ -24,6 +24,8 @@ import android.widget.Toast;
 
 public class BrowserActivity extends Activity {
     private static final String HOME = "https://cms.iiu.edu.pk";
+    private static final String FACULTY = "https://faculty.iiu.edu.pk/";
+    private static final String CMS = "https://cms.iiu.edu.pk/web";
     private static final String SEARCH = "https://www.google.com/search?q=";
     // lays the page out at a computer's width; the browser still identifies itself as before
     private static final String WIDE = "(function(){var m=document.querySelector('meta[name=viewport]');"
@@ -69,7 +71,12 @@ public class BrowserActivity extends Activity {
         addButton(switcher, "Add Qs", () -> Bot.addQuestions(this, web));
         addButton(switcher, "Capture", () -> Capture.save(this, web));
 
+        LinearLayout sites = new LinearLayout(this);
+        addButton(sites, "Faculty", () -> web.loadUrl(FACULTY));
+        addButton(sites, "CMS", () -> web.loadUrl(CMS));
+
         root.addView(switcher);
+        root.addView(sites);
         root.addView(bar);
         root.addView(progress);
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));

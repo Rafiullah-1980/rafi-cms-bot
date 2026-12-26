@@ -17,8 +17,8 @@ import java.util.Scanner;
 final class Capture {
     static void save(Activity activity, WebView web) {
         String url = web.getUrl();
-        if (!Portal.is(url)) {
-            say(activity, "Capture works only on the faculty portal");
+        if (!Portal.isUniversity(url)) {
+            say(activity, "Capture works only on the faculty portal and CMS");
             return;
         }
         try (Scanner scanner = new Scanner(activity.getAssets().open("capture.js"), "UTF-8")) {
