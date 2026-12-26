@@ -48,9 +48,12 @@ public class BrowserActivity extends Activity {
         addButton(buttons, "Next", () -> { if (web.canGoForward()) web.goForward(); });
         addButton(buttons, "Reload", () -> web.reload());
         addButton(buttons, "Home", () -> web.loadUrl(HOME));
-        addButton(buttons, "Excel", () -> toBot());
-        addButton(buttons, "Add Qs", () -> Bot.addQuestions(this, web));
+        // switch row stays at the top, apart from the browser's own buttons
+        LinearLayout switcher = new LinearLayout(this);
+        addButton(switcher, "Bot", () -> toBot());
+        addButton(switcher, "Add Qs", () -> Bot.addQuestions(this, web));
 
+        root.addView(switcher);
         root.addView(bar);
         root.addView(progress);
         root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));

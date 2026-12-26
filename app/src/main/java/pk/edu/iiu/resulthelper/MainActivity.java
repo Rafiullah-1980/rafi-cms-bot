@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
             show(portal);
         });
         addButton(tabs, "My Excel", () -> show(tools));
-        addButton(tabs, "Add questions", () -> {
+        addButton(tabs, "Add Qs", () -> {
             show(portal);
             Bot.addQuestions(this, portal);
         });
@@ -130,6 +130,7 @@ public class MainActivity extends Activity {
     private void addButton(LinearLayout row, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
+        b.setAllCaps(false);
         b.setOnClickListener(v -> action.run());
         row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
     }
