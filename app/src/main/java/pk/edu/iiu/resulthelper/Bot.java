@@ -17,8 +17,8 @@ final class Bot {
 
     static void addQuestions(Activity activity, WebView web) {
         String url = web.getUrl();
-        if (url == null || !url.startsWith("https://faculty.iiu.edu.pk/")) {
-            say(activity, "Open the Add questions page of the faculty portal first");
+        if (!Portal.is(url)) {
+            say(activity, "Open the Assessments list of your course on the portal first");
             return;
         }
         try {
@@ -36,7 +36,7 @@ final class Bot {
 
     /** After a page load: carries on only if a run was already started on this portal tab. */
     static void resume(Activity activity, WebView web, String url) {
-        if (url == null || !url.startsWith("https://faculty.iiu.edu.pk/")) return;
+        if (!Portal.is(url)) return;
         try {
             web.evaluateJavascript(script(activity) + "\nauto(null);", null);
         } catch (Exception e) {

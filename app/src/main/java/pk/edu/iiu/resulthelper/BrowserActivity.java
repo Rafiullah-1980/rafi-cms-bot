@@ -52,6 +52,7 @@ public class BrowserActivity extends Activity {
         LinearLayout switcher = new LinearLayout(this);
         addButton(switcher, "Bot", () -> toBot());
         addButton(switcher, "Add Qs", () -> Bot.addQuestions(this, web));
+        addButton(switcher, "Capture", () -> Capture.save(this, web));
 
         root.addView(switcher);
         root.addView(bar);

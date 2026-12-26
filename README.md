@@ -1,4 +1,4 @@
-# Rafi CMS Bot (pilot, v0.15)
+# Rafi CMS Bot (pilot, v0.17)
 
 Developed by Dr Rafiullah. Contact: drrafiullahtajazai@gmail.com
 
