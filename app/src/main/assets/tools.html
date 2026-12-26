@@ -11,14 +11,34 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 .err{color:#b00020}.warn{color:#9a5b00}.ok{color:#146c2e}
 #steps li{margin-bottom:4px}
 </style></head><body>
+<h3>Rough Excel (any layout)</h3>
+<details><summary><b>How to get the free API key</b></summary><ol>
+<li>In Chrome, open <b>aistudio.google.com</b> and sign in with Google.</li>
+<li>Tap <b>Get API key</b>, then <b>Create API key</b>.</li>
+<li>Tap the copy icon beside the key.</li>
+<li>Return here, long-press the key box and tap <b>Paste</b>.</li></ol>
+<p>Keep the key private. On the free tier Google may use what you send to improve its products.</p></details>
+<input type="password" id="key" placeholder="Paste Gemini API key" style="width:100%;padding:8px">
+<p>Model: <input id="model"></p>
+<input type="file" id="rough" accept=".xlsx">
+<p>This is exactly what will be sent. Delete anything private.</p>
+<textarea id="preview" rows="6" style="width:100%"></textarea>
+<button id="send" disabled>Send to Gemini</button>
+<div id="review"></div>
+<button id="useMarks" disabled>Use these marks with the template</button>
+<h3>Planning (ready Plan sheet)</h3>
+<p>Choose your Excel file (a sheet named Plan: Assessment, Question, Marks, CLO; optional Question text, Topic, Type).</p>
+<input type="file" id="plan" accept=".xlsx">
+<div id="planInfo"></div>
+<button id="runPlan" disabled>Run planning on the CMS</button>
 <h3>1. Portal template</h3>
 <p>In the CMS tab: Result Submission wizard &gt; Excel Import &gt; Click Here. Then choose that file.</p>
 <input type="file" id="tpl" accept=".xls,application/vnd.ms-excel">
 <div id="tplInfo"></div>
 <button id="getCsv" disabled>Save marks sheet (CSV)</button>
 <h3>2. Your marks</h3>
-<p>Type marks into that sheet (Google Sheets or Excel), save as CSV, and choose it.</p>
-<input type="file" id="csv" accept=".csv,text/csv,text/comma-separated-values">
+<p>Choose your Excel file (sheet named Marks) or the filled CSV.</p>
+<input type="file" id="csv" accept=".xlsx,.csv,text/csv,text/comma-separated-values">
 <div id="report"></div>
 <button id="getXls" disabled>Save filled template</button>
 <h3>3. Upload</h3>
@@ -31,6 +51,8 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 </ol>
 <p>Developed by Dr Rafiullah<br>Contact: drrafiullahtajazai@gmail.com</p>
 <script src="core.js"></script>
+<script src="plan.js"></script>
+<script src="gemini.js"></script>
 <script>
 let tpl = null, name = 'result', result = null;
 const $ = id => document.getElementById(id);
@@ -61,7 +83,11 @@ $('csv').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
   if (!tpl) { $('report').innerHTML = list(['Choose the portal template first.'], 'err'); return; }
-  const r = Core.check(tpl, await f.text());
+  showCheck(await marksText(f));
+};
+function showCheck(text) {
+  result = null; $('getXls').disabled = true;
+  const r = Core.check(tpl, text);
   let html = list(r.errors, 'err') + list(r.warnings, 'warn');
   if (!r.errors.length) {
     result = r; $('getXls').disabled = false;
@@ -71,7 +97,28 @@ $('csv').onchange = async e => {
       '<tr><td>' + esc(x.clo) + '</td><td>' + x.average.toFixed(1) + '%</td><td>' + x.reached + ' of ' + x.students + '</td></tr>').join('') + '</table>';
   }
   $('report').innerHTML = html;
+}
+async function marksText(f) {
+  if (!/\.xlsx$/i.test(f.name)) return f.text();
+  try {
+    const book = await Plan.sheets(new Uint8Array(await f.arrayBuffer()));
+    return Plan.csv(book.marks || []);
+  } catch (x) { return ''; }
+}
+let planData = null;
+$('plan').onchange = async e => {
+  planData = null; $('runPlan').disabled = true;
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const r = Plan.fromSheets(await Plan.sheets(new Uint8Array(await f.arrayBuffer())));
+    $('planInfo').innerHTML = list(r.errors, 'err') + r.data.map(a => '<p><b>' + esc(a.name) + '</b> (' + a.weightage + '): '
+      + esc(a.questions.map(q => q.question + ' ' + q.marks + ' ' + q.clo).join('; ')) + '</p>').join('');
+    if (!r.errors.length) { planData = r.data; $('runPlan').disabled = false; }
+  } catch (x) { $('planInfo').innerHTML = list([x.message], 'err'); }
 };
+$('runPlan').onclick = () => window.App && window.App.runPlan(JSON.stringify(planData));
 $('getXls').onclick = () => save(name + '_filled.xls', Core.fill(tpl, result.marks), 'application/vnd.ms-excel');
 </script>
+<script src="gemini_ui.js"></script>
 </body></html>

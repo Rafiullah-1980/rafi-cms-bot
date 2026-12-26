@@ -1,4 +1,4 @@
-# Rafi CMS Bot (pilot, v0.1)
+# Rafi CMS Bot (pilot, v0.4)
 
 Developed by Dr Rafiullah. Contact: drrafiullahtajazai@gmail.com
 
@@ -12,3 +12,5 @@ Android app that opens the IIUI CMS and fills the portal's own result template.
 Build: GitHub > Actions > Build APK > download `rafi-cms-bot-apk`.
 
 Not yet included: setting up assessments, questions and CLOs on the CMS.
+
+Run step: pick your own CMS script file, confirm, and it runs on the open CMS page. Keep script files out of this repository, as they contain student data.
