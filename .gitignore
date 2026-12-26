@@ -1,0 +1,6 @@
+*.xls
+*.xlsx
+*.csv
+.gradle/
+build/
+local.properties

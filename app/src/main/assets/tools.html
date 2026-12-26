@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:sans-serif;margin:14px;color:#1b1b1b}
+h3{margin:18px 0 6px}
+input[type=file]{width:100%;padding:8px 0}
+button{width:100%;padding:13px;font-size:16px;margin-top:8px;background:#4b4e8f;color:#fff;border:0;border-radius:6px}
+button:disabled{background:#bbb}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5px;text-align:left}
+.err{color:#b00020}.warn{color:#9a5b00}.ok{color:#146c2e}
+#steps li{margin-bottom:4px}
+</style></head><body>
+<h3>1. Portal template</h3>
+<p>In the CMS tab: Result Submission wizard &gt; Excel Import &gt; Click Here. Then choose that file.</p>
+<input type="file" id="tpl" accept=".xls,application/vnd.ms-excel">
+<div id="tplInfo"></div>
+<button id="getCsv" disabled>Save marks sheet (CSV)</button>
+<h3>2. Your marks</h3>
+<p>Type marks into that sheet (Google Sheets or Excel), save as CSV, and choose it.</p>
+<input type="file" id="csv" accept=".csv,text/csv,text/comma-separated-values">
+<div id="report"></div>
+<button id="getXls" disabled>Save filled template</button>
+<h3>3. Upload</h3>
+<ol id="steps">
+<li>In the CMS tab, open Result Submission wizard &gt; Excel Import.</li>
+<li><b>Untick "Want to submit the Result".</b></li>
+<li>Upload the file whose name ends in <b>_filled</b>.</li>
+<li>Check a few students under Show Students.</li>
+<li>Submit only when you are sure. This app never submits.</li>
+</ol>
+<p>Developed by Dr Rafiullah<br>Contact: drrafiullahtajazai@gmail.com</p>
+<script src="core.js"></script>
+<script>
+let tpl = null, name = 'result', result = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const list = (items, cls) => items.map(x => '<p class="' + cls + '">' + esc(x) + '</p>').join('');
+function save(filename, bytes, mime) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  if (window.App) window.App.save(filename, btoa(s), mime);
+}
+function reset() { result = null; $('getXls').disabled = true; $('report').innerHTML = ''; $('csv').value = ''; }
+$('tpl').onchange = async e => {
+  reset(); tpl = null; $('getCsv').disabled = true;
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    tpl = Core.readTemplate(new Uint8Array(await f.arrayBuffer()));
+    name = f.name.replace(/\.xls$/i, '').replace(/( ?\(\d+\)|_filled)+$/i, '') || 'result';
+    const names = [...new Set(tpl.cols.map(c => c.assessment))];
+    $('tplInfo').innerHTML = '<p class="ok">' + esc(tpl.title) + '</p><p>' + tpl.students.length + ' students; '
+      + esc(names.join(', ')) + '</p>';
+    $('getCsv').disabled = false;
+  } catch (x) { $('tplInfo').innerHTML = list([x.message], 'err'); }
+};
+$('getCsv').onclick = () => save(name + '_marks.csv', new TextEncoder().encode('\uFEFF' + Core.marksCsv(tpl)), 'text/csv');
+$('csv').onchange = async e => {
+  result = null; $('getXls').disabled = true;
+  const f = e.target.files[0];
+  if (!f) return;
+  if (!tpl) { $('report').innerHTML = list(['Choose the portal template first.'], 'err'); return; }
+  const r = Core.check(tpl, await f.text());
+  let html = list(r.errors, 'err') + list(r.warnings, 'warn');
+  if (!r.errors.length) {
+    result = r; $('getXls').disabled = false;
+    html += '<p class="ok">' + tpl.students.length + ' students checked. No errors.</p>';
+    const rows = Core.attainment(tpl, r.marks, 50);
+    if (rows.length) html += '<table><tr><th>CLO</th><th>Average</th><th>50% or more</th></tr>' + rows.map(x =>
+      '<tr><td>' + esc(x.clo) + '</td><td>' + x.average.toFixed(1) + '%</td><td>' + x.reached + ' of ' + x.students + '</td></tr>').join('') + '</table>';
+  }
+  $('report').innerHTML = html;
+};
+$('getXls').onclick = () => save(name + '_filled.xls', Core.fill(tpl, result.marks), 'application/vnd.ms-excel');
+</script>
+</body></html>
