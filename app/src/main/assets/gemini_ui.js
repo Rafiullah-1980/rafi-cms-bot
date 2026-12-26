@@ -29,7 +29,7 @@ window.geminiReply = (body, status) => {
     const r = JSON.parse(body);
     if (status !== 200) throw new Error('Gemini ' + status + ': ' + ((r.error || {}).message || 'request failed'));
     const text = r.candidates[0].content.parts.map(p => p.text || '').join('');
-    questions = JSON.parse(text.replace(/```json|```/g, '')).questions;
+    questions = Gemini.questionsOnly(book, JSON.parse(text.replace(/```json|```/g, '')).questions);
     draw();
   } catch (x) { $('review').innerHTML = list([status ? x.message : body], 'err'); }
 };
@@ -39,9 +39,13 @@ function draw() {
   $('review').innerHTML = '<p>Check every box. Swipe sideways for more.</p><div style="overflow-x:auto"><table><tr>'
     + FIELDS.map(f => '<th>' + f + '</th>').join('') + '</tr>' + questions.map((q, i) => '<tr>' + FIELDS.map(f =>
     '<td><input size="' + (f === 'assessment' || f === 'text' ? 16 : 6) + '" data-i="' + i + '" data-f="' + f + '" value="'
-    + esc(q[f] || '') + '"></td>').join('') + '</tr>').join('') + '</table></div><div id="problems"></div>';
+    + esc(q[f] || '') + '"></td>').join('') + '<td><button data-del="' + i + '">Delete</button></td></tr>').join('') + '</table></div><div id="problems"></div>';
   validate();
 }
+$('review').onclick = e => {
+  const i = e.target.dataset.del;
+  if (i !== undefined) { questions.splice(i, 1); draw(); }
+};
 $('review').oninput = e => {
   const d = e.target.dataset;
   if (d.f) { questions[d.i][d.f] = e.target.value; validate(); }

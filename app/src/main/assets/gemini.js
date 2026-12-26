@@ -8,7 +8,7 @@
   // Where the student rows are: below a Registration/Roll heading, or rows with a 123/ABC/F26 number.
   function students(rows) {
     for (let h = 0; h < rows.length; h++) {
-      const reg = (rows[h] || []).findIndex(c => /regist|roll/i.test(c));
+      const reg = (rows[h] || []).findIndex(c => /regist|roll|\breg\.?\s*(no\b|#)/i.test(c));
       if (reg < 0) continue;
       for (let r = h + 1; r < rows.length; r++)
         if (/\d{3,}/.test((rows[r] || [])[reg] || ''))
@@ -39,7 +39,7 @@
   const ask = head => 'These are heading cells (CELL=value) of a teacher\'s course workbook. Return only JSON: '
     + '{"questions":[{"assessment":"Mid Term|Quiz|Terminal Exam|Assignment or as written","question":"Q01","marks":0,'
     + '"clo":"CLO01","text":"","topic":"","sheet":"sheet name of the marks column","column":"letter of the marks column"}]}. '
-    + 'One entry per question. Do not invent anything: if a CLO, mark or column is not in the cells, use 0 or "".\n\n' + head;
+    + 'One entry per question. Never list totals, subtotals, sessional, overall or CLO summary columns. Do not invent anything: if a CLO, mark or column is not in the cells, use 0 or "".\n\n' + head;
 
   function marksCsv(book, qs) {
     const sheet = (qs.find(q => q.column && book[String(q.sheet).toLowerCase()]) || {}).sheet;
@@ -54,6 +54,16 @@
     return Plan.csv(out);
   }
 
-  const api = { students, headings, ask, marksCsv };
+  // Removes entries that are totals and not questions.
+  function questionsOnly(book, qs) {
+    const sum = /total|overall|sessional|^\s*(mid|quiz|asg|assignment|final|terminal)(\s*term|\s*exam)?\s*\(\d+\)\s*$/i;
+    return qs.filter(q => {
+      if (!/\d/.test(q.question) || sum.test(q.question) || /total|overall/i.test(q.text || '')) return false;
+      const rows = book[String(q.sheet).toLowerCase()], s = rows && students(rows), c = colNo(q.column);
+      return !(s && c >= 0 && rows.slice(0, s.start).some(r => r && sum.test(r[c] || '')));
+    });
+  }
+
+  const api = { questionsOnly, students, headings, ask, marksCsv };
   if (typeof module !== 'undefined') module.exports = api; else root.Gemini = api;
 })(this);
