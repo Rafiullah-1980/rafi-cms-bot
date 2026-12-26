@@ -25,7 +25,12 @@ import android.widget.Toast;
 public class BrowserActivity extends Activity {
     private static final String HOME = "https://cms.iiu.edu.pk";
     private static final String SEARCH = "https://www.google.com/search?q=";
+    // lays the page out at a computer's width; the browser still identifies itself as before
+    private static final String WIDE = "(function(){var m=document.querySelector('meta[name=viewport]');"
+            + "if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m);}"
+            + "m.setAttribute('content','width=1280');})();";
     private WebView web;
+    private boolean desktop;
     private ValueCallback<Uri[]> pending;
 
     @Override
@@ -49,6 +54,15 @@ public class BrowserActivity extends Activity {
         addButton(buttons, "Next", () -> { if (web.canGoForward()) web.goForward(); });
         addButton(buttons, "Reload", () -> web.reload());
         addButton(buttons, "Home", () -> web.loadUrl(HOME));
+        desktop = getPreferences(MODE_PRIVATE).getBoolean("desktop", false);
+        Button view = addButton(buttons, desktop ? "Mobile view" : "Desktop view", () -> { });
+        view.setOnClickListener(v -> {
+            desktop = !desktop;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("desktop", desktop).apply();
+            view.setText(desktop ? "Mobile view" : "Desktop view");
+            applyView();
+            web.reload();
+        });
         // switch row stays at the top, apart from the browser's own buttons
         LinearLayout switcher = new LinearLayout(this);
         addButton(switcher, "Bot", () -> toBot());
@@ -66,6 +80,7 @@ public class BrowserActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setBuiltInZoomControls(true);
         web.getSettings().setDisplayZoomControls(false);
+        applyView();
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -82,6 +97,7 @@ public class BrowserActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
+                if (desktop) view.evaluateJavascript(WIDE, null);
                 Bot.resume(BrowserActivity.this, view, url);
             }
             @Override
@@ -135,12 +151,18 @@ public class BrowserActivity extends Activity {
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
     }
 
-    private void addButton(LinearLayout row, String label, Runnable action) {
+    private void applyView() {
+        web.getSettings().setUseWideViewPort(desktop);
+        web.getSettings().setLoadWithOverviewMode(desktop);
+    }
+
+    private Button addButton(LinearLayout row, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
         b.setOnClickListener(v -> action.run());
         row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        return b;
     }
 
     private void toast(String text) {
