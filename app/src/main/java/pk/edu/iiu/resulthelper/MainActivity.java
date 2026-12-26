@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
         });
         addButton(tabs, "My Excel", () -> show(tools));
         addButton(tabs, "Add questions", this::addQuestions);
+        addButton(tabs, "Browser", () -> startActivity(new Intent(this, BrowserActivity.class)));
         root.addView(tabs);
         for (WebView web : new WebView[]{portal, tools}) {
             WebSettings s = web.getSettings();
