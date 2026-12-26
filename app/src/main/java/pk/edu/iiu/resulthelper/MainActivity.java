@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         });
         addButton(tabs, "My Excel", () -> show(tools));
         addButton(tabs, "Add questions", this::addQuestions);
-        addButton(tabs, "Browser", () -> startActivity(new Intent(this, BrowserActivity.class)));
+        addButton(tabs, "Browser", () -> startActivity(new Intent(this, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
         root.addView(tabs);
         for (WebView web : new WebView[]{portal, tools}) {
             WebSettings s = web.getSettings();
@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (tools.getVisibility() == View.VISIBLE) show(portal);
         else if (portal.canGoBack()) portal.goBack();
-        else super.onBackPressed();
+        else moveTaskToBack(true);
     }
 
     private void toast(String text) {

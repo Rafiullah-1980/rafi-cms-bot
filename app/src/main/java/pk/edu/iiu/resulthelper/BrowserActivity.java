@@ -30,6 +30,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
@@ -47,7 +48,7 @@ public class BrowserActivity extends Activity {
         addButton(buttons, "Next", () -> { if (web.canGoForward()) web.goForward(); });
         addButton(buttons, "Reload", () -> web.reload());
         addButton(buttons, "Home", () -> web.loadUrl(HOME));
-        addButton(buttons, "Close", () -> finish());
+        addButton(buttons, "Bot", () -> toBot());
 
         root.addView(bar);
         root.addView(progress);
@@ -119,6 +120,10 @@ public class BrowserActivity extends Activity {
         web.loadUrl(HOME);
     }
 
+    private void toBot() {
+        startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+    }
+
     private void addButton(LinearLayout row, String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
@@ -142,6 +147,6 @@ public class BrowserActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        else toBot();
     }
 }
