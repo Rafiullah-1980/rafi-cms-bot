@@ -1,7 +1,6 @@
 package pk.edu.iiu.resulthelper;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -9,12 +8,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
-import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -34,10 +30,8 @@ import java.net.URL;
 import java.util.Scanner;
 
 public class MainActivity extends Activity {
-    private static final String FACULTY = "faculty.iiu.edu.pk";
-    private static final String START = "https://" + FACULTY + "/portal/Faculty/services/class-planning";
     private static final int PICK_FILE = 1;
-    private WebView portal, tools;
+    private WebView tools;
     private ValueCallback<Uri[]> pending;
 
     @Override
@@ -50,65 +44,15 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
         LinearLayout tabs = new LinearLayout(this);
-        portal = new WebView(this);
         tools = new WebView(this);
-        addButton(tabs, "Portal", () -> {
-            // a second tap returns to the class planning page
-            if (portal.getVisibility() == View.VISIBLE) portal.loadUrl(START);
-            show(portal);
-        });
-        addButton(tabs, "My Excel", () -> show(tools));
-        addButton(tabs, "Add Qs", () -> {
-            show(portal);
-            Bot.addQuestions(this, portal);
-        });
         addButton(tabs, "Browser", () -> startActivity(new Intent(this, BrowserActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)));
         root.addView(tabs);
-        for (WebView web : new WebView[]{portal, tools}) {
-            WebSettings s = web.getSettings();
-            s.setJavaScriptEnabled(true);
-            s.setDomStorageEnabled(true);
-            web.setWebChromeClient(chooser());
-            root.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        }
+        WebSettings s = tools.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        tools.setWebChromeClient(chooser());
+        root.addView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
-
-        // The portal page gets no bridge into the app. You type your password on the university's own page.
-        WebSettings s = portal.getSettings();
-        s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
-        s.setBuiltInZoomControls(true);
-        s.setDisplayZoomControls(false);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(portal, true);
-        portal.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri url = request.getUrl();
-                if (isUniversity(url)) return false;
-                if (request.isForMainFrame()) toast("Blocked a page outside the university: " + url.getHost());
-                return true;
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                CookieManager.getInstance().flush();
-            }
-        });
-        portal.setDownloadListener((url, agent, disposition, mime, length) -> {
-            if (!isUniversity(Uri.parse(url))) {
-                toast("This download type is not supported yet. Please report it.");
-                return;
-            }
-            String file = URLUtil.guessFileName(url, disposition, mime);
-            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-            String cookie = CookieManager.getInstance().getCookie(url);
-            if (cookie != null) req.addRequestHeader("Cookie", cookie);
-            req.addRequestHeader("User-Agent", agent);
-            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, file);
-            ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
-            toast("Downloading " + file);
-        });
 
         // Only the page packaged inside the app can save files.
         tools.addJavascriptInterface(new Saver(), "App");
@@ -119,13 +63,6 @@ public class MainActivity extends Activity {
             }
         });
         tools.loadUrl("file:///android_asset/tools.html");
-        portal.loadUrl(START);
-        show(portal);
-    }
-
-    private static boolean isUniversity(Uri url) {
-        String host = url.getHost();
-        return "https".equals(url.getScheme()) && host != null && (host.equals("iiu.edu.pk") || host.endsWith(".iiu.edu.pk"));
     }
 
     private void addButton(LinearLayout row, String label, Runnable action) {
@@ -134,11 +71,6 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setOnClickListener(v -> action.run());
         row.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
-    }
-
-    private void show(WebView target) {
-        portal.setVisibility(target == portal ? View.VISIBLE : View.GONE);
-        tools.setVisibility(target == tools ? View.VISIBLE : View.GONE);
     }
 
     private WebChromeClient chooser() {
@@ -167,13 +99,6 @@ public class MainActivity extends Activity {
             pending.onReceiveValue(Picked.copy(this, result, data));
             pending = null;
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (tools.getVisibility() == View.VISIBLE) show(portal);
-        else if (portal.canGoBack()) portal.goBack();
-        else moveTaskToBack(true);
     }
 
     private void toast(String text) {

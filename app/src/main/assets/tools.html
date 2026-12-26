@@ -11,6 +11,11 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 .err{color:#b00020}.warn{color:#9a5b00}.ok{color:#146c2e}
 #steps li{margin-bottom:4px}
 </style></head><body>
+<div style="border:1px solid #4b4e8f;border-radius:6px;padding:4px 10px">
+<p><b>Before adding questions</b></p><ol>
+<li>In <b>Browser</b>, sign in and open <b>Class Planning</b> of the course you mean to add to.</li>
+<li>Its assessments must already be there, with weightage, and finalised.</li>
+<li>Tap <b>Add Qs</b>, check the course name in the message, then press OK. Leave the screen open until it says Finished.</li></ol></div>
 <div id="saved"></div>
 <h3>A. Questions</h3>
 <h4>Read my Excel with Gemini (any layout)</h4>
@@ -33,11 +38,10 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:5p
 Bloom level <select id="dBloom"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></p>
 <div id="planInfo"></div>
 <div id="planReady"></div>
-<p>Then finalise the assessment on the portal, open its <b>Add questions</b> page (in Portal or Browser) and tap <b>Add questions</b> there.</p>
 <button id="forget">Delete saved plan and marks from this phone</button>
 <h3>B. Result</h3>
 <h3>1. Portal template</h3>
-<p>Download the result template from the portal (Portal tab), then choose that file.</p>
+<p>Download the result template in Browser, then choose that file.</p>
 <input type="file" id="tpl" accept=".xls,application/vnd.ms-excel">
 <div id="tplInfo"></div>
 <button id="getCsv" disabled>Save marks sheet (CSV)</button>

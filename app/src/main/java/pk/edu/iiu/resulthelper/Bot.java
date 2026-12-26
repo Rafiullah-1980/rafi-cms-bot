@@ -21,18 +21,36 @@ final class Bot {
             say(activity, "Open the Add questions page of the faculty portal first");
             return;
         }
-        try (Scanner scanner = new Scanner(activity.getAssets().open("addq.js"), "UTF-8")) {
+        try {
             JSONObject saved = new JSONObject(activity.getSharedPreferences("bot", Context.MODE_PRIVATE)
                     .getString("plan", "{\"error\":\"No plan saved yet. Prepare it in My Excel first.\"}"));
             if (saved.has("error")) {
                 say(activity, saved.getString("error"));
                 return;
             }
-            String code = scanner.useDelimiter("\\A").next();
-            web.evaluateJavascript(code + "\naddq(" + saved.getJSONObject("plan") + ");", null);
+            web.evaluateJavascript(script(activity) + "\nauto(" + saved.getJSONObject("plan") + ");", null);
         } catch (Exception e) {
             say(activity, "Could not start: " + e.getMessage());
         }
+    }
+
+    /** After a page load: carries on only if a run was already started on this portal tab. */
+    static void resume(Activity activity, WebView web, String url) {
+        if (url == null || !url.startsWith("https://faculty.iiu.edu.pk/")) return;
+        try {
+            web.evaluateJavascript(script(activity) + "\nauto(null);", null);
+        } catch (Exception e) {
+            say(activity, "Could not continue: " + e.getMessage());
+        }
+    }
+
+    private static String script(Context context) throws Exception {
+        StringBuilder code = new StringBuilder();
+        for (String name : new String[]{"addq.js", "auto.js"})
+            try (Scanner scanner = new Scanner(context.getAssets().open(name), "UTF-8")) {
+                code.append(scanner.useDelimiter("\\A").next()).append('\n');
+            }
+        return code.toString();
     }
 
     private static void say(Context context, String text) {

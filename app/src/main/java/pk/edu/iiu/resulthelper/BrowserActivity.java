@@ -78,6 +78,11 @@ public class BrowserActivity extends Activity {
                 return true;
             }
             @Override
+            public void onPageFinished(WebView view, String url) {
+                CookieManager.getInstance().flush();
+                Bot.resume(BrowserActivity.this, view, url);
+            }
+            @Override
             public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
                 bar.setText(url);
             }
