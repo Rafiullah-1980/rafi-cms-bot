@@ -1,16 +1,12 @@
-# Rafi CMS Bot (pilot, v0.7)
+# Rafi CMS Bot (pilot, v0.9)
 
 Developed by Dr Rafiullah. Contact: drrafiullahtajazai@gmail.com
 
-Android app that opens the IIUI CMS and fills the portal's own result template.
+Android app for the IIUI faculty portal. It adds assessment questions from your Excel plan and fills the result template.
 
-- You log in on the CMS page itself. The app has no password field.
-- It reads the template, makes a marks sheet, checks it, and writes a filled copy.
-- It never uploads or submits by itself.
+- You log in on the university's own page. The app has no password field.
+- **Add questions**: open an assessment's question page and tap the button. It adds every missing question.
+- It never presses Confirm questions, uploads or submits.
 - No student data belongs in this repository.
 
 Build: GitHub > Actions > Build APK > download `rafi-cms-bot-apk`.
-
-Not yet included: setting up assessments, questions and CLOs on the CMS.
-
-Run step: pick your own CMS script file, confirm, and it runs on the open CMS page. Keep script files out of this repository, as they contain student data.

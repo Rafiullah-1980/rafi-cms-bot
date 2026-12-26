@@ -55,7 +55,7 @@ function validate() {
   $('problems').innerHTML = list(r.errors, 'err') + (r.errors.length ? '' : '<p class="ok">'
     + esc(r.data.map(a => a.name + ' ' + a.weightage).join(', ')) + '. Ready for planning.</p>');
   planData = r.errors.length ? null : r.data;
-  $('runPlan').disabled = !planData;
+  planChanged();
   // Student marks do not depend on max marks or CLO: the portal template checks them later.
   converted = Gemini.marksCsv(book, questions);
   $('useMarks').disabled = !converted;

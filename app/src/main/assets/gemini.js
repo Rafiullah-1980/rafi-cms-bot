@@ -28,8 +28,10 @@
       const s = students(rows);
       if (!s && rows.length > 60) { out += '## ' + sheet + ': not sent (no student heading found)\n'; continue; }
       out += '## ' + sheet + '\n';
+      // without a student heading a sheet may be a list of people: send only planning words and small numbers
+      const safe = v => s || /\b(clo|plo|q\s*\d+|questions?|marks|assessment|quiz|assignment|mid|final|terminal|sessional|week|topic|total|weightage)\b|^clo\s*-?\d+$|^\d{1,3}(\.\d+)?$/i.test(v);
       rows.slice(0, s ? s.start : rows.length).forEach((row, r) => {
-        const cells = (row || []).map((v, c) => v && !slashReg.test(v) ? letter(c) + (r + 1) + '=' + v : '').filter(Boolean);
+        const cells = (row || []).map((v, c) => v && !slashReg.test(v) && safe(v) ? letter(c) + (r + 1) + '=' + v : '').filter(Boolean);
         if (cells.length) out += cells.join(' | ') + '\n';
       });
     }

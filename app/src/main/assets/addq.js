@@ -1,44 +1,65 @@
-// Runs on the faculty portal's question page. P = {assessment: [[marks, clo], ...]}
+// Runs on the faculty portal's question page and adds every missing question of one assessment.
+// P = {assessment: [{marks, clo, topic, text, qtype, level, ltype, bloom}, ...]} in question order.
+// It never presses "Confirm questions".
 async function addq(P){
 const $=s=>document.querySelector(s),T=e=>(e?e.textContent:'').replace(/\s+/g,' ').trim(),nn=n=>String(n).padStart(2,'0');
-const stop=m=>{alert(m);throw new Error(m)};
-const until=async(f,m)=>{for(let i=0;i<100;i++){const v=f();if(v)return v;await new Promise(r=>setTimeout(r,200))}stop(m+' '+T($('.req-alert'))+' '+[...document.querySelectorAll('.form-error')].map(T).join(' '))};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+if(window.__addqRunning)return alert('Still adding questions. Wait for it to finish.');
+window.__addqRunning=true;
+let done=0;
+try{
+const errors=()=>[T($('.req-alert')),...[...document.querySelectorAll('.form-error')].map(T)].filter(Boolean).join(' ');
+const stop=m=>{throw new Error(m)};
+const until=async(f,m)=>{for(let i=0;i<100;i++){const v=f();if(v)return v;await wait(200)}stop(m+' '+errors())};
 const h=$('#portal-main h2'),name=h&&h.firstChild?h.firstChild.textContent.trim():'';
-const key=Object.keys(P).find(k=>k.toLowerCase()===name.toLowerCase());
-if(!key)stop('Open Add questions of one of these: '+Object.keys(P).join(', ')+'. This page: '+(name||'unknown'));
+const key=Object.keys(P).find(k=>k.trim().toLowerCase()===name.toLowerCase());
+if(!key)stop('Open "Add questions" of one of these: '+Object.keys(P).join(', ')+'. This page: '+(name||'not a question page'));
 const plan=P[key];
-if(!confirm('Add '+key+' questions to: '+T(h.parentElement.querySelector('p'))+' ?'))return;
 const saved=i=>[...document.querySelectorAll('.asp-q')].find(q=>T(q.querySelector('.asp-seq'))==='Q'+nn(i+1));
+const differs=i=>{const q=saved(i),p=plan[i],m=parseFloat(T(q.querySelector('.asp-marks'))),c=(T(q.querySelector('.asp-meta')).match(/CLO\s*0*(\d+)/i)||[])[1];
+return m!==p.marks||+c!==p.clo?'Saved Q'+nn(i+1)+' is '+m+' marks, CLO'+c+'. Plan: '+p.marks+' marks, CLO'+p.clo+'.':''};
 const todo=[];
-plan.forEach((p,i)=>{const q=saved(i);if(!q){todo.push(i);return}
-const m=parseFloat(T(q.querySelector('.asp-marks'))),c=(T(q.querySelector('.asp-meta')).match(/CLO0?(\d)/)||[])[1];
-if(m!==p[0]||+c!==p[1])stop('Saved Q'+nn(i+1)+' is '+m+' marks, CLO'+c+'. Plan: '+p[0]+' marks, CLO'+p[1]+'. Edit or delete it first.')});
+plan.forEach((p,i)=>{if(!saved(i))return todo.push(i);const d=differs(i);if(d)stop(d+' Edit or delete it first.')});
 if(!todo.length)return alert('All '+plan.length+' questions are already there. Check them, then press Confirm questions yourself.');
-const open=async()=>{if(!$('#asp-seq')){const b=await until(()=>[...document.querySelectorAll('#portal-main button')].find(x=>T(x)==='Add question'),'No Add question button.');b.click()}await until(()=>$('#asp-content'),'The form did not open.')};
+const open=async()=>{if(!$('#asp-seq')){const b=await until(()=>[...document.querySelectorAll('#portal-main button')].find(x=>T(x)==='Add question'),'No "Add question" button.');b.click()}
+await until(()=>$('#asp-content')&&$('#asp-content').options.length>1,'The question form did not open.')};
 await open();
-const def=i=>{const o=[...$('#asp-content').options].find(o=>new RegExp('\\(CLO0?'+plan[i][1]+'\\)\\s*$').test(o.text.trim()));if(!o)stop('No week is mapped to CLO'+plan[i][1]+'.');return +o.text.trim().match(/^Week0*(\d+)/)[1]};
-const ans=prompt(name+': week (topic) for '+todo.map(i=>'Q'+(i+1)+' CLO'+plan[i][1]+' '+plan[i][0]+'m').join(', ')+'. Change if needed:',todo.map(def).join(','));
-if(ans===null)return;
-const weeks=ans.split(',').map(Number);if(weeks.length!==todo.length)stop('Give one week number for each question.');
+// choose the week for every question before anything is saved
+const contentFor=i=>{const p=plan[i],all=[...$('#asp-content').options].filter(o=>o.value),
+ok=all.filter(o=>new RegExp('\\(CLO0*'+p.clo+'\\)\\s*$').test(o.text.trim())),t=String(p.topic||'').trim(),w=t.match(/^(?:week)?\s*0*(\d+)$/i);
+if(!ok.length)stop('No week is mapped to CLO'+p.clo+' (Q'+nn(i+1)+').');
+if(!t)return ok[0].text.trim();
+const hit=ok.find(o=>w?new RegExp('^Week\\s*0*'+w[1]+'\\b','i').test(o.text.trim()):o.text.toLowerCase().includes(t.toLowerCase()));
+if(!hit)stop('Q'+nn(i+1)+': topic "'+t+'" is not a CLO'+p.clo+' topic on the portal.');
+return hit.text.trim()};
+const content={};todo.forEach(i=>content[i]=contentFor(i));
+const lines=todo.map(i=>{const p=plan[i];return 'Q'+nn(i+1)+': '+p.marks+' marks, CLO'+p.clo+', '+(content[i].match(/^Week\s*\d+/i)||[content[i].slice(0,20)])[0]+', '+p.qtype+', '+p.level+', '+p.ltype+', Bloom '+p.bloom});
+if(!confirm('Add to '+key+' ('+T(h.parentElement.querySelector('p'))+'):\n\n'+lines.join('\n')+'\n\nAll will be added without further questions.'))return;
 const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
-const pick=async(id,f,m)=>{const o=await until(()=>{const e=$(id),a=e?[...e.options].filter(x=>x.value&&f(x)):[];return a.length&&a[a.length-1]},m);set($(id),o.value);return o};
-for(let k=0;k<todo.length;k++){const i=todo[k],p=plan[i],q='Q'+nn(i+1),w=new RegExp('^Week'+nn(weeks[k])+'\\b');
+const pick=async(id,match,what)=>{let o;for(let n=0;n<50&&!o;n++){const e=$(id);o=e&&[...e.options].find(x=>x.value&&match(x));if(!o)await wait(200)}
+if(!o)stop(what+' not found. The portal offers: '+([...($(id)||{options:[]}).options].filter(x=>x.value).map(x=>x.text.trim()).join(' / ')||'nothing'));set($(id),o.value)};
+const is=v=>o=>o.text.trim().toLowerCase()===String(v).toLowerCase()||o.value.toLowerCase()===String(v).toLowerCase();
+for(const i of todo){const p=plan[i],q='Q'+nn(i+1);
 await open();
-await pick('#asp-seq',o=>o.value===q,q+' is not in the list.');
-set($('#asp-marks'),p[0]);
-await pick('#asp-type',o=>o.value==='Short Answer','No Short Answer type.');
-await pick('#asp-level',o=>o.value==='Easy','No Easy level.');
-set($('#asp-text'),'Question '+(i+1));
-const c=await pick('#asp-content',o=>w.test(o.text.trim()),'Week '+weeks[k]+' not found.');
-if(!new RegExp('\\(CLO0?'+p[1]+'\\)\\s*$').test(c.text))stop(q+' needs CLO'+p[1]+' but week '+weeks[k]+' is mapped to another CLO.');
-await new Promise(r=>setTimeout(r,800));
-await pick('#asp-ltype',()=>true,'No learning type.');
-await pick('#asp-bloom',()=>true,'No Bloom level.');
-await pick('#asp-nature',o=>o.value==='OBE','No OBE option.');
-await new Promise(r=>setTimeout(r,300));
+await pick('#asp-seq',o=>o.value===q,q);
+set($('#asp-marks'),p.marks);
+await pick('#asp-type',is(p.qtype),'Question type "'+p.qtype+'"');
+await pick('#asp-level',is(p.level),'Difficulty "'+p.level+'"');
+set($('#asp-text'),p.text||'Question '+(i+1));
+await pick('#asp-content',o=>o.text.trim()===content[i],'Topic for '+q);
+await wait(800);
+await pick('#asp-ltype',is(p.ltype),'Learning type "'+p.ltype+'"');
+await wait(300);
+await pick('#asp-bloom',o=>parseInt(o.text.trim(),10)===parseInt(p.bloom,10)||is(p.bloom)(o),'Bloom level "'+p.bloom+'"');
+await pick('#asp-nature',is('OBE'),'Nature "OBE"');
+await wait(300);
 $('#asp-form button[type="submit"]').click();
 await until(()=>saved(i),q+' was not saved.');
-await new Promise(r=>setTimeout(r,800));}
-alert(name+': '+todo.length+' question(s) added. Check them, then press Confirm questions yourself.');
+const d=differs(i);if(d)stop(d);
+done++;
+await wait(800);}
+alert(key+': '+done+' question(s) added, '+plan.length+' in total. Check them, then press Confirm questions yourself.');
+}catch(e){alert('Stopped after adding '+done+' question(s). '+e.message);}
+finally{window.__addqRunning=false;}
 }
 if (typeof module !== 'undefined') module.exports = addq;

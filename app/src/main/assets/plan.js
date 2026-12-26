@@ -58,7 +58,8 @@
       if (!(marks > 0) || !q || !clo) errors.push(r.assessment + ' ' + r.question + ': check question number, marks and CLO.');
       if (a.questions.some(x => Number(x.question.slice(1)) === q)) errors.push(r.assessment + ' Q' + q + ' is repeated.');
       a.questions.push({ question: 'Q' + String(q).padStart(2, '0'), marks, clo: 'CLO' + String(clo).padStart(2, '0'),
-        text: r.text || '', topic: r.topic || '' });
+        text: r.text || '', topic: r.topic || '',
+        qtype: r.qtype || '', level: r.level || '', ltype: r.ltype || '', bloom: r.bloom || '' });
       a.weightage = Math.round((a.weightage + marks) * 100) / 100;
     }
     const total = list.reduce((s, a) => s + a.weightage, 0);
@@ -72,7 +73,8 @@
     const head = rows[0].map(h => h.toLowerCase());
     const at = re => head.findIndex(h => re.test(h));
     const col = { assessment: at(/^assessment/), question: at(/^question$/), marks: at(/^marks/), clo: at(/^clo/),
-      text: at(/question text/), topic: at(/^topic/), type: at(/^type/) };
+      text: at(/question text/), topic: at(/^topic/), type: at(/^type/),
+      qtype: at(/^question type/), level: at(/^(difficulty|level)/), ltype: at(/^learning/), bloom: at(/^bloom/) };
     if ([col.assessment, col.question, col.marks, col.clo].includes(-1))
       throw new Error('The Plan sheet needs the columns Assessment, Question, Marks, CLO.');
     const out = [];
