@@ -143,7 +143,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (request == 1 && pending != null) {
-            pending.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            pending.onReceiveValue(Picked.copy(this, result, data));
             pending = null;
         }
     }

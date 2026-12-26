@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) Picked.clear(this);
         // the portal stops working if the phone sleeps while questions are being added
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         LinearLayout root = new LinearLayout(this);
@@ -163,7 +164,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (request == PICK_FILE && pending != null) {
-            pending.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            pending.onReceiveValue(Picked.copy(this, result, data));
             pending = null;
         }
     }
