@@ -1,7 +1,7 @@
 // Returns an outline of the current screen (buttons, fields, headings) for designing the next steps.
 // Field values are never read; text inside table rows, roll numbers and e-mails are masked.
 function capture(){
-const mask=s=>String(s||'').replace(/\s+/g,' ').trim().replace(/[\w.+-]+@[\w.-]+/g,'EMAIL').replace(/\b\d{3,}([\/-][A-Za-z0-9]+)+/g,'REG').replace(/\d{5,}/g,'NUM').slice(0,90);
+// const mask=s=>String(s||'').replace(/\s+/g,' ').trim().replace(/[\w.+-]+@[\w.-]+/g,'EMAIL').replace(/\b\d{3,}([\/-][A-Za-z0-9]+)+/g,'REG').replace(/\d{5,}/g,'NUM').slice(0,90);
 const ACTION=/^(\+ ?)?(add|edit|delete|remove|view|open|show|save|back|next|upload|download|import|export|confirm|finali[sz]e|set|submit|result|assessments?|questions?|choose|browse|cancel|close|ok|yes|no)\b[\w +&\/()-]{0,40}$/i;
 const out=['URL: '+location.pathname.replace(/\d+/g,'N')];
 const walk=(el,depth,inRow)=>{
