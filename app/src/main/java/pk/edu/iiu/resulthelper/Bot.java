@@ -15,6 +15,23 @@ final class Bot {
         context.getSharedPreferences("bot", Context.MODE_PRIVATE).edit().putString("plan", json).apply();
     }
 
+    static void storeMarks(Context context, String csv) {
+        context.getSharedPreferences("bot", Context.MODE_PRIVATE).edit().putString("marks", csv).apply();
+    }
+
+    static void cms(Activity activity, WebView web) {
+        if (!Portal.isCms(web.getUrl())) {
+            say(activity, "CMS Auto works on the CMS only. Tap CMS and open the class first.");
+            return;
+        }
+        try {
+            String marks = activity.getSharedPreferences("bot", Context.MODE_PRIVATE).getString("marks", "");
+            web.evaluateJavascript(read(activity, "core.js", "addq.js", "cms.js") + "\ncms(" + JSONObject.quote(marks) + ");", null);
+        } catch (Exception e) {
+            say(activity, "Could not start: " + e.getMessage());
+        }
+    }
+
     static void addQuestions(Activity activity, WebView web) {
         String url = web.getUrl();
         if (!Portal.is(url)) {
@@ -45,8 +62,12 @@ final class Bot {
     }
 
     private static String script(Context context) throws Exception {
+        return read(context, "addq.js", "auto.js");
+    }
+
+    private static String read(Context context, String... names) throws Exception {
         StringBuilder code = new StringBuilder();
-        for (String name : new String[]{"addq.js", "auto.js"})
+        for (String name : names)
             try (Scanner scanner = new Scanner(context.getAssets().open(name), "UTF-8")) {
                 code.append(scanner.useDelimiter("\\A").next()).append('\n');
             }

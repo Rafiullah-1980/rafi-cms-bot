@@ -8,6 +8,11 @@ final class Portal {
                 || url.startsWith("https://faculty.iiu.edu.pk/"));
     }
 
+    /** The CMS itself, where "CMS Auto" acts. */
+    static boolean isCms(String url) {
+        return url != null && url.startsWith("https://cms.iiu.edu.pk/web");
+    }
+
     /** Where the question bot may act. */
     static boolean is(String url) {
         return url != null && (url.startsWith("https://cms.iiu.edu.pk/portal/")

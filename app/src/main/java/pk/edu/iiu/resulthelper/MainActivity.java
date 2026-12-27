@@ -143,6 +143,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void storeMarks(String csv) {
+            Bot.storeMarks(MainActivity.this, csv);
+        }
+
+        @JavascriptInterface
         public void openKeyPage() {
             runOnUiThread(() -> {
                 try {

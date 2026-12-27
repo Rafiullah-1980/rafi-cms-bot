@@ -22,6 +22,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 public class BrowserActivity extends Activity {
     private static final String HOME = "https://cms.iiu.edu.pk";
     private static final String FACULTY = "https://faculty.iiu.edu.pk/";
@@ -69,6 +71,7 @@ public class BrowserActivity extends Activity {
         LinearLayout switcher = new LinearLayout(this);
         addButton(switcher, "Bot", () -> toBot());
         addButton(switcher, "Add Qs", () -> Bot.addQuestions(this, web));
+        addButton(switcher, "CMS Auto", () -> Bot.cms(this, web));
         addButton(switcher, "Capture", () -> Capture.save(this, web));
 
         LinearLayout sites = new LinearLayout(this);
@@ -131,7 +134,13 @@ public class BrowserActivity extends Activity {
             }
         });
         web.setDownloadListener((url, agent, disposition, mime, length) -> {
-            if (!url.startsWith("https://")) { toast("This download type is not supported"); return; }
+            boolean cms = Portal.isCms(web.getUrl());
+            // lets a waiting CMS Auto read the template it asked for
+            if (cms) web.evaluateJavascript("window.__rafiDownload&&window.__rafiDownload(" + JSONObject.quote(url) + ")", null);
+            if (!url.startsWith("https://")) {
+                if (!(cms && url.startsWith("blob:"))) toast("This download type is not supported");
+                return;
+            }
             String file = URLUtil.guessFileName(url, disposition, mime);
             DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
             String cookie = CookieManager.getInstance().getCookie(url);

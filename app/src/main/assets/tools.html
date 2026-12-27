@@ -40,6 +40,13 @@ Bloom level <select id="dBloom"><option>1</option><option selected>2</option><op
 <div id="planReady"></div>
 <button id="forget">Delete saved plan and marks from this phone</button>
 <h3>B. Result</h3>
+<div style="border:1px solid #4b4e8f;border-radius:6px;padding:4px 10px">
+<p><b>Automatic (CMS)</b></p><ol>
+<li>Prepare marks above with your rough Excel, or choose your marks file under "2. Your marks".</li>
+<li>In <b>Browser</b>, open the class in <b>Exams: Class Result and Grading</b>.</li>
+<li>Tap <b>CMS Auto</b>. It downloads the template, fills it, and presses Validate.</li>
+<li>Check, then press <b>Upload</b> yourself.</li></ol></div>
+<p>To do it by hand:</p>
 <h3>1. Portal template</h3>
 <p>Download the result template in Browser, then choose that file.</p>
 <input type="file" id="tpl" accept=".xls,application/vnd.ms-excel">
@@ -91,8 +98,10 @@ $('csv').onchange = async e => {
   result = null; $('getXls').disabled = true;
   const f = e.target.files[0];
   if (!f) return;
-  if (!tpl) { $('report').innerHTML = list(['Choose the portal template first.'], 'err'); return; }
-  showCheck(await marksText(f));
+  const text = await marksText(f);
+  if (text.trim()) { converted = text; keep(currentPlan()); }
+  if (!tpl) { $('report').innerHTML = text.trim() ? list(['Marks saved for CMS Auto.'], 'ok') : list(['No marks found in this file.'], 'err'); return; }
+  showCheck(text);
 };
 function showCheck(text) {
   result = null; $('getXls').disabled = true;
