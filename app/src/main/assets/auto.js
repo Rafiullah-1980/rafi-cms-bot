@@ -23,7 +23,7 @@ const $=s=>document.querySelector(s);
 const buttons=(root,re)=>[...(root||document).querySelectorAll('button, a')].filter(x=>visible(x)&&re.test(T(x)));
 const onQuestions=()=>!!$('#asp-seq, .asp-q')||!!buttons($('#portal-main'),/^(add question|confirm questions)$/i).filter(b=>b.tagName==='BUTTON').length;
 // which screen is showing
-const page=()=>$('#cp-panel-assessments article')?'planning':onQuestions()?'question':$('#cp-tab-assessments')&&!$('#cp-panel-assessments')?'tab'
+const page=()=>$('#cp-panel-assessments article')||$('#cp-form')||($('#cp-panel-assessments')&&buttons($('#cp-panel-assessments'),/^add assessment$/i)[0])?'planning':onQuestions()?'question':$('#cp-tab-assessments')&&!$('#cp-panel-assessments')?'tab'
   :openers().length||$('#asp-wait-title, button.att-session')?'list':'';
 const code=()=>{for(const p of document.querySelectorAll('#portal-main p')){const m=T(p).match(/[A-Z]{2,5}\s*-?\s*\d{3}\s*\|\s*Section\s+\w+/);if(m)return m[0]}return ''};
 // Class Planning cards
@@ -33,6 +33,39 @@ const cards=keys=>[...document.querySelectorAll('#cp-panel-assessments article')
     link:buttons(el,/^(add questions|questions: finish and confirm)$/i)[0]}});
 const waiting=keys=>[...document.querySelectorAll('.asp-wait li')].map(li=>({name:matchName(T(li.querySelector('span')),keys),
   weight:(T(li).match(/\d+(\.\d+)?\s*%/)||[''])[0]}));
+// adds the plan's assessments that the course does not have yet
+async function createMissing(){
+  const have=cards(keys),missing=keys.filter(k=>!have.some(c=>c.name===k));
+  if(!missing.length)return true;
+  const marks=k=>Math.round(plan[k].reduce((a,q)=>a+q.marks,0)*100)/100;
+  const total=have.reduce((a,c)=>a+(parseFloat(c.weight)||0),0)+missing.reduce((a,k)=>a+marks(k),0);
+  if(total>100.001)throw new Error('Adding '+missing.join(', ')+' would make the weightage '+total+'%. Check the names and weightages on the portal.');
+  if(!confirm('ADD these assessments?\n\n'+missing.map(k=>k+': '+marks(k)+'%').join('\n')+'\n\nWeightage = question marks in your plan.'))return false;
+  for(const name of missing){
+    if(!$('#cp-form')){const b=await waitFor(()=>buttons($('#cp-panel-assessments'),/^add assessment$/i)[0],10);
+      if(!b)throw new Error('No "Add assessment" button. Add '+name+' yourself.');b.click()}
+    if(!await waitFor(()=>$('#cp-atype')&&$('#cp-atype').options.length>1,10))throw new Error('The New assessment form did not open.');
+    const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
+    const opts=[...$('#cp-atype').options].filter(o=>o.value);
+    const word=/mid/i.test(name)?/^mid/i:/quiz/i.test(name)?/^quiz/i:/final|terminal/i.test(name)?/^(final|terminal)/i:/assign|asg/i.test(name)?/^assignment/i:null;
+    let type=opts.find(o=>T(o).toLowerCase()===name.toLowerCase())||(word&&opts.find(o=>word.test(T(o))));
+    if(!type){
+      const n=Number(prompt('The portal has no matching type for "'+name+'". Enter a number:\n'+opts.map((o,i)=>(i+1)+'. '+T(o)).join('\n')));
+      type=opts[n-1];if(!type)throw new Error('No type chosen for '+name+'.');
+    }
+    const used=[...document.querySelectorAll('#cp-panel-assessments article .cc-week')].map(e=>Number((T(e).match(/\d+/)||[0])[0]));
+    let seq=/mid/i.test(name)?1:/final|terminal/i.test(name)?3:2;
+    if(used.includes(seq)){seq=4;while(used.includes(seq))seq++}
+    set($('#cp-atype'),type.value);await wait(400);
+    set($('#cp-aname'),name);set($('#cp-aseq'),seq);set($('#cp-aweight'),marks(name));
+    await wait(500);
+    $('#cp-form button[type="submit"]').click();
+    if(!await waitFor(()=>!$('#cp-form')&&cards(keys).some(c=>c.name===name),20))
+      throw new Error(name+' was not added. '+[...document.querySelectorAll('#cp-form .req-alert, #cp-form .form-error')].map(T).join(' '));
+    await wait(800);
+  }
+  return true;
+}
 let s=read();
 if(P){
   if(window.__rafiBusy||s){if(confirm('The bot is already working. Stop it?'))end();return}
@@ -53,6 +86,7 @@ try{
     const marks=k=>Math.round(plan[k].reduce((a,q)=>a+q.marks,0)*100)/100;
     const lines=keys.map(k=>k+': '+plan[k].map((q,i)=>'Q'+(i+1)+' '+q.marks+'m CLO'+q.clo).join(', '));
     if(!confirm('Course: '+(title()||'not shown')+'\n'+code()+'\n\n'+lines.join('\n')+'\n\nAdd these to this course? Existing questions are never changed.'))return;
+    if(kind==='planning'&&!await createMissing())return;
     const todo=(kind==='planning'?cards(keys).filter(c=>c.open):waiting(keys)).filter(c=>c.name);
     const ok=todo.length&&confirm('NOT FINALISED on the portal:\n\n'+todo.map(c=>c.name+': '+c.weight+' (your plan: '+marks(c.name)+' marks)').join('\n')
       +'\n\nFinalise them now? After this you cannot change their name, type or weightage.\n\nCancel = do not finalise; add questions only to the finalised ones.');
