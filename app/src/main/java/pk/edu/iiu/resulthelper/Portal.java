@@ -4,9 +4,7 @@ package pk.edu.iiu.resulthelper;
 final class Portal {
     /** Any page of the faculty portal or the CMS: enough for Capture, which only reads the screen's outline. */
     static boolean isUniversity(String url) {
-        return url != null && (url.startsWith("https://cms.iiu.edu.pk/")
-                || url.startsWith("https://faculty.iiu.edu.pk/"));
-    }
+        return url != null && !url.trim().isEmpty();
 
     /** The CMS itself, where "CMS Auto" acts. */
     static boolean isCms(String url) {
