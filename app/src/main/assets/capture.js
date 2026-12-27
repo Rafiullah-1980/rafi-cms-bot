@@ -1,7 +1,6 @@
 // Returns an outline of the current screen (buttons, fields, headings) for designing the next steps.
-// Field values are never read; text inside table rows, roll numbers and e-mails are masked.
+// Field values are never read; text inside table rows, roll numbers and e-mails are NOT masked now.
 function capture(){
-// const mask=s=>String(s||'').replace(/\s+/g,' ').trim().replace(/[\w.+-]+@[\w.-]+/g,'EMAIL').replace(/\b\d{3,}([\/-][A-Za-z0-9]+)+/g,'REG').replace(/\d{5,}/g,'NUM').slice(0,90);
 const ACTION=/^(\+ ?)?(add|edit|delete|remove|view|open|show|save|back|next|upload|download|import|export|confirm|finali[sz]e|set|submit|result|assessments?|questions?|choose|browse|cancel|close|ok|yes|no)\b[\w +&\/()-]{0,40}$/i;
 const out=['URL: '+location.pathname.replace(/\d+/g,'N')];
 const walk=(el,depth,inRow)=>{
@@ -10,13 +9,13 @@ const walk=(el,depth,inRow)=>{
   if(/^(script|style|svg|path|noscript|br|img)$/.test(tag))return;
   if(tag!=='option'&&tag!=='input'&&!el.getClientRects().length&&getComputedStyle(el).display!=='contents')return;
   let line=tag;
-  if(el.id)line+='#'+mask(el.id);
+  if(el.id)line+='#'+String(el.id);  // CHANGED
   const cls=typeof el.className==='string'?el.className.trim().split(/\s+/).slice(0,4).join('.'):'';
   if(cls)line+='.'+cls;
-  for(const a of ['type','name','role','accept','data-action','aria-checked'])if(el.getAttribute(a))line+=' ['+a+'='+mask(el.getAttribute(a))+']';
+  for(const a of ['type','name','role','accept','data-action','aria-checked'])if(el.getAttribute(a))line+=' ['+a+'='+String(el.getAttribute(a))+']'; // CHANGED
   if(el.type==='checkbox'||el.type==='radio')line+=el.checked?' [ticked]':' [not ticked]';
   if(el.disabled)line+=' [disabled]';
-  const own=mask([...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '));
+  const own=String([...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ')).trim(); // CHANGED
   if(own)line+=' "'+(!inRow||ACTION.test(own)?own:'...')+'"';
   out.push('  '.repeat(Math.min(depth,14))+line);
   if(tag==='select'&&inRow)return;
