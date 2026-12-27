@@ -1,7 +1,7 @@
 // Keeps the plan and marks on the phone, and saves them as a real .xlsx (sheets "Plan" and "Marks").
 function keep(current) {
   if (window.App && window.App.storePlan) window.App.storePlan(JSON.stringify(current));
-  if (window.App && window.App.storeMarks) window.App.storeMarks(converted || '');
+  if (window.App && window.App.storeMarks) window.App.storeMarks((converted || '') + (planData ? '\u0001PLAN' + JSON.stringify(planData) : ''));
   try { localStorage.setItem('work', JSON.stringify({ planData, questions, converted })); } catch (e) {}
   $('saveBook').disabled = !planData && !converted;
   $('saved').innerHTML = planData ? list(['Saved plan: ' + planData.map(a => a.name + ' (' + a.questions.length + ' Q)').join(', ')], 'ok')
