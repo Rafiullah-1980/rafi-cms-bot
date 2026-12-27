@@ -56,13 +56,7 @@ public class MainActivity extends Activity {
 
         // Only the page packaged inside the app can save files.
         tools.addJavascriptInterface(new Saver(), "App");
-        tools.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return true;
-            }
-        });
-        tools.loadUrl("file:///android_asset/tools.html");
+                tools.loadUrl("file:///android_asset/tools.html");
     }
 
     private void addButton(LinearLayout row, String label, Runnable action) {

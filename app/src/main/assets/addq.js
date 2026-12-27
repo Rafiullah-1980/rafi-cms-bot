@@ -66,7 +66,7 @@ stop(q+': the portal does not allow '+p.ltype+' Bloom level '+p.bloom+' for CLO'
 // choose the topic for every question before anything is saved
 const content={};for(const i of todo)content[i]=await contentFor(i);
 const lines=todo.map(i=>{const p=plan[i];return 'Q'+nn(i+1)+': '+p.marks+' marks, CLO'+p.clo+', '+(content[i].match(/^Week\s*\d+/i)||[content[i].slice(0,20)])[0]+', '+p.qtype+', '+levelName(p.level)+', '+p.ltype+', Bloom '+p.bloom});
-if(!quiet&&!confirm('Add "'+key+'" from your plan to '+name+' ('+T(h.parentElement.querySelector('p'))+'):\n\n'+lines.join('\n')+'\n\nAll will be added without further questions.'))return {added:0};
+if(!quiet&&!confirm('Add "'+key+'" from your plan to '+name+' ('+T(h.parentElement.querySelector('p'))+'):\n\n'+lines.join('\n')+'\n\nAll will be added without further questions.\n\nWAIT: screens change by themselves. Do not tap, scroll, go back, reload or switch apps. Act only when a message asks. Wait for the final message.'))return {added:0};
 for(const i of todo){const p=plan[i],q='Q'+nn(i+1);
 await open();
 await pick('#asp-seq',o=>o.text.trim()===q||o.value===q,q);

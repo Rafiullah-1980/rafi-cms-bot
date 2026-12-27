@@ -85,7 +85,7 @@ try{
     if(!kind)throw new Error('Open your course in Class Planning (or its Assessments list), then tap Add Qs.');
     const marks=k=>Math.round(plan[k].reduce((a,q)=>a+q.marks,0)*100)/100;
     const lines=keys.map(k=>k+': '+plan[k].map((q,i)=>'Q'+(i+1)+' '+q.marks+'m CLO'+q.clo).join(', '));
-    if(!confirm('Course: '+(title()||'not shown')+'\n'+code()+'\n\n'+lines.join('\n')+'\n\nAdd these to this course? Existing questions are never changed.'))return;
+    if(!confirm('Course: '+(title()||'not shown')+'\n'+code()+'\n\n'+lines.join('\n')+'\n\nAdd these to this course? Existing questions are never changed.\n\nWAIT: screens change by themselves. Do not tap, scroll, go back, reload or switch apps. Act only when a message asks. Wait for Finished.'))return;
     if(kind==='planning'&&!await createMissing())return;
     const todo=(kind==='planning'?cards(keys).filter(c=>c.open):waiting(keys)).filter(c=>c.name);
     const ok=todo.length&&confirm('NOT FINALISED on the portal:\n\n'+todo.map(c=>c.name+': '+c.weight+' (your plan: '+marks(c.name)+' marks)').join('\n')

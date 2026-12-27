@@ -203,7 +203,7 @@ try{
   else if(planData&&planData.length&&state()!=='Operational'&&all('.o_notebook .nav-link').some(a=>T(a)==='Assessments')
     &&confirm('Add assessments and questions from your Excel to this class?\n\n'+course()+'\n\n'
       +planData.map(a=>a.name+': '+a.questions.length+' question(s), '+a.weightage+' marks').join('\n')
-      +'\n\nCancel = only check for Operational.'))await cmsPlanner(planData);
+      +'\n\nCancel = only check for Operational.\n\nWAIT: screens change by themselves. Do not tap, scroll, go back, reload or switch apps. Act only when a message asks. Wait for "All assessments were processed".'))await cmsPlanner(planData);
   else{
     const button=all('.o_statusbar_buttons button').filter(visible).find(b=>T(b)==='Operational');
     if(button&&state()==='Planning')await operational(button);
